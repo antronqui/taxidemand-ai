@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaxiDemand AI — Guía de Despliegue</title>
+<style>
+  :root {
+    --bg:      #0a0f1e;
+    --card:    #111827;
+    --border:  #1f2937;
+    --muted:   #374151;
+    --text:    #f9fafb;
+    --sub:     #9ca3af;
+    --accent:  #facc15;
+    --green:   #22c55e;
+    --red:     #ef4444;
+    --blue:    #3b82f6;
+    --purple:  #a855f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.6; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 2rem 1.25rem 6rem; }
+
+  /* HEADER */
+  .hero { text-align: center; padding: 2.5rem 0 2rem; border-bottom: 1px solid var(--border); margin-bottom: 2rem; }
+  .hero h1 { font-size: 2rem; font-weight: 900; color: var(--accent); letter-spacing: -1px; }
+  .hero p  { color: var(--sub); margin-top: .5rem; }
+  .badge { display: inline-flex; align-items: center; gap: .4rem; background: var(--green); color: #000; font-size: 11px; font-weight: 700; padding: .25rem .75rem; border-radius: 9999px; margin-top: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+
+  /* PROGRESS BAR */
+  .progress-bar { background: var(--muted); border-radius: 8px; height: 8px; overflow: hidden; margin-bottom: 2rem; }
+  .progress-fill { background: var(--accent); height: 100%; width: 0%; transition: width .4s ease; border-radius: 8px; }
+  .progress-label { text-align: right; font-size: 11px; color: var(--sub); margin-top: .3rem; }
+
+  /* PHASE */
+  .phase { margin-bottom: 2.5rem; }
+  .phase-header { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; padding-bottom: .75rem; border-bottom: 1px solid var(--border); }
+  .phase-num { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+  .phase-title { font-size: 1.1rem; font-weight: 700; }
+  .phase-sub { font-size: 11px; color: var(--sub); margin-top: 1px; }
+  .num-1 { background: var(--blue);   color: #fff; }
+  .num-2 { background: var(--purple); color: #fff; }
+  .num-3 { background: var(--accent); color: #000; }
+  .num-4 { background: var(--green);  color: #000; }
+  .num-5 { background: var(--red);    color: #fff; }
+
+  /* STEPS */
+  .steps { display: flex; flex-direction: column; gap: .75rem; }
+  .step { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem; cursor: pointer; transition: border-color .15s; }
+  .step:hover { border-color: var(--muted); }
+  .step.done { border-color: var(--green) !important; background: #052e16; }
+  .step-row { display: flex; align-items: flex-start; gap: .75rem; }
+  .checkbox { width: 20px; height: 20px; border: 2px solid var(--muted); border-radius: 6px; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all .15s; background: transparent; }
+  .step.done .checkbox { background: var(--green); border-color: var(--green); }
+  .check-icon { display: none; }
+  .step.done .check-icon { display: block; color: #000; font-size: 12px; font-weight: 900; }
+  .step-content { flex: 1; min-width: 0; }
+  .step-title { font-weight: 600; color: var(--text); }
+  .step.done .step-title { color: var(--green); }
+  .step-desc { color: var(--sub); font-size: 12px; margin-top: .25rem; }
+
+  /* CODE BLOCKS */
+  .code-block { background: #0d1117; border: 1px solid var(--muted); border-radius: 8px; padding: .75rem 1rem; margin-top: .75rem; font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 12px; overflow-x: auto; position: relative; }
+  .code-block pre { color: #c9d1d9; white-space: pre; }
+  .code-block .comment { color: #6e7681; }
+  .code-block .cmd { color: #79c0ff; }
+  .code-block .str { color: #a5d6ff; }
+  .code-block .key { color: #ffa657; }
+  .copy-btn { position: absolute; top: .5rem; right: .5rem; background: var(--muted); border: none; color: var(--sub); font-size: 11px; padding: .25rem .6rem; border-radius: 4px; cursor: pointer; transition: background .15s; }
+  .copy-btn:hover { background: #4b5563; color: var(--text); }
+  .copy-btn.copied { background: var(--green); color: #000; }
+
+  /* INFO BOXES */
+  .info-box { border-radius: 8px; padding: .75rem 1rem; margin-top: .75rem; font-size: 12px; }
+  .info-box.tip    { background: #172554; border-left: 3px solid var(--blue);   color: #93c5fd; }
+  .info-box.warn   { background: #422006; border-left: 3px solid #f97316;       color: #fdba74; }
+  .info-box.ok     { background: #052e16; border-left: 3px solid var(--green);  color: #86efac; }
+  .info-box.secret { background: #2e1065; border-left: 3px solid var(--purple); color: #d8b4fe; }
+  .info-box strong { display: block; font-weight: 700; margin-bottom: .2rem; }
+
+  /* ENV TABLE */
+  .env-table { width: 100%; border-collapse: collapse; margin-top: .75rem; font-size: 12px; }
+  .env-table th { background: var(--muted); color: var(--sub); text-align: left; padding: .5rem .75rem; font-weight: 600; }
+  .env-table td { padding: .5rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .env-table tr:last-child td { border-bottom: none; }
+  .env-table .var-name { font-family: monospace; color: #ffa657; }
+  .env-table .required { color: var(--red); font-size: 10px; font-weight: 700; }
+  .env-table .optional { color: var(--sub); font-size: 10px; }
+
+  /* FLOW DIAGRAM */
+  .flow { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; align-items: center; }
+  .flow-box { background: var(--muted); border-radius: 6px; padding: .4rem .8rem; font-size: 11px; font-weight: 600; }
+  .flow-arrow { color: var(--sub); font-size: 18px; }
+  .flow-box.source { background: var(--blue);   color: #fff; }
+  .flow-box.process { background: var(--purple); color: #fff; }
+  .flow-box.store { background: #1e3a5f; color: #93c5fd; }
+  .flow-box.ui { background: #422006; color: #fdba74; }
+
+  /* STICKY NAV */
+  .toc { position: sticky; top: 1rem; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; margin-bottom: 2rem; }
+  .toc h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--sub); margin-bottom: .5rem; }
+  .toc a { display: block; color: var(--sub); text-decoration: none; font-size: 12px; padding: .2rem 0; transition: color .15s; }
+  .toc a:hover { color: var(--accent); }
+
+  /* COST TABLE */
+  .cost-table { width: 100%; border-collapse: collapse; margin-top: .75rem; font-size: 12px; }
+  .cost-table th { background: var(--muted); color: var(--sub); text-align: left; padding: .5rem .75rem; font-weight: 600; }
+  .cost-table td { padding: .5rem .75rem; border-bottom: 1px solid var(--border); }
+  .cost-table .free { color: var(--green); font-weight: 700; }
+  .cost-table .limit { color: var(--sub); font-size: 11px; }
+  .total-row td { background: #052e16; color: var(--green); font-weight: 700; border-top: 1px solid var(--green); }
+
+  @media (max-width: 600px) {
+    .hero h1 { font-size: 1.5rem; }
+    .env-table, .cost-table { font-size: 11px; }
+    .code-block { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div style="font-size:3rem">🚕</div>
+    <h1>TaxiDemand AI</h1>
+    <p>Guía completa de despliegue — <strong>100% gratuito</strong> con Vercel + Supabase</p>
+    <span class="badge">✓ Coste mensual: 0 €</span>
+  </div>
+
+  <!-- PROGRESO -->
+  <div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">0 de 0 pasos completados</div>
+  </div>
+
+  <!-- FLUJO DE DATOS -->
+  <div class="phase">
+    <div class="phase-header">
+      <div style="font-size:1.3rem">🔄</div>
+      <div>
+        <div class="phase-title">Flujo de datos del sistema</div>
+        <div class="phase-sub">Cómo fluye la información de extremo a extremo</div>
+      </div>
+    </div>
+    <div class="flow">
+      <div class="flow-box source">Ticketmaster API</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box process">fetch-events (Edge Fn)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box store">Supabase PostgreSQL</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box process">update-scores (Edge Fn)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box ui">Next.js / Vercel</div>
+    </div>
+    <div class="flow" style="margin-top:.5rem">
+      <div class="flow-box source">Open-Meteo (free)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box process">fetch-weather (Edge Fn)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box store">weather_cache</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box process">update-scores</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box ui">Mapa de calor</div>
+    </div>
+  </div>
+
+  <!-- FASE 1: Prereqs -->
+  <div class="phase" id="phase1">
+    <div class="phase-header">
+      <div class="phase-num num-1">1</div>
+      <div>
+        <div class="phase-title">Prerrequisitos — Instalar herramientas</div>
+        <div class="phase-sub">~10 minutos · Solo la primera vez</div>
+      </div>
+    </div>
+    <div class="steps">
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Node.js 20 LTS instalado</div>
+            <div class="step-desc">Verifica con el comando:</div>
+            <div class="code-block">
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+              <pre><span class="cmd">node</span> --version   <span class="comment"># debe mostrar v20.x.x o superior</span>
+<span class="cmd">npm</span> --version    <span class="comment"># debe mostrar 10.x.x o superior</span></pre>
+            </div>
+            <div class="info-box tip"><strong>💡 Tip</strong>Si no tienes Node.js, descárgalo de <strong>nodejs.org</strong> (LTS).</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Git instalado y repositorio creado en GitHub</div>
+            <div class="step-desc">Crea un repo en github.com y luego:</div>
+            <div class="code-block">
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+              <pre><span class="comment"># Desde la carpeta taxidemand-ai/</span>
+<span class="cmd">git</span> init
+<span class="cmd">git</span> add .
+<span class="cmd">git</span> commit -m <span class="str">"Initial commit: TaxiDemand AI"</span>
+<span class="cmd">git</span> remote add origin https://github.com/TU_USUARIO/taxidemand-ai.git
+<span class="cmd">git</span> push -u origin main</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Supabase CLI instalado</div>
+            <div class="step-desc">Necesario para desplegar Edge Functions.</div>
+            <div class="code-block">
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+              <pre><span class="cmd">npm</span> install -g supabase
+<span class="cmd">supabase</span> --version   <span class="comment"># debe mostrar 1.x o superior</span></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Vercel CLI instalado (opcional pero recomendado)</div>
+            <div class="code-block">
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+              <pre><span class="cmd">npm</span> install -g vercel
+<span class="cmd">vercel</span> --version</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FASE 2: Supabase -->
+  <div class="phase" id="phase2">
+    <div class="phase-header">
+      <div class="phase-num num-2">2</div>
+      <div>
+        <div class="phase-title">Configurar Supabase</div>
+        <div class="phase-sub">~20 minutos · Base de datos, extensiones y Edge Functions</div>
+      </div>
+    </div>
+    <div class="steps">
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Crear proyecto en Supabase (Plan Free)</div>
+            <div class="step-desc">Regístrate en <strong>supabase.com</strong> y crea un proyecto:</div>
+            <div class="info-box tip">
+              <strong>📋 Configuración recomendada</strong>
+              Nombre: <code>taxidemand-ai</code> · Región: <strong>West EU (Frankfurt)</strong> · Password: guárdalo en lugar seguro.
+            </div>
+            <div class="info-box warn">
+              <strong>⚠️ Límites del Plan Free</strong>
+              500 MB BD · 1 GB Edge Function invocations/mes · 50 MB almacenamiento.
+              Más que suficiente para una ciudad.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Activar extensión PostGIS</div>
+            <div class="step-desc">En Supabase Dashboard → <strong>Database → Extensions → Buscar "postgis" → Enable</strong></div>
+            <div class="info-box ok"><strong>✓ Alternativa SQL</strong>En el SQL Editor ejecuta: <code>CREATE EXTENSION IF NOT EXISTS postgis;</code></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Ejecutar migraciones SQL</div>
+            <div class="step-desc">En Supabase Dashboard → <strong>SQL Editor</strong>, ejecuta en este orden:</div>
+            <div class="code-block">
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+              <pre><span class="comment">-- Paso 1: Esquema base (tablas, triggers, RLS)</span>
+<span class="comment">-- Copia el contenido de: supabase/migrations/001_initial_schema.sql</span>
+
+<span class="comment">-- Paso 2: Funciones RPC (get_nearby_transport, heatmap_points, etc.)</span>
+<span class="comment">-- Copia el contenido de: supabase/migrations/002_rpc_functions.sql</span></pre>
+            </div>
+            <div class="info-box tip"><strong>💡 Alternativa — Supabase CLI</strong>
+<pre style="margin-top:.4rem">supabase link --project-ref TU_PROJECT_REF
+supabase db push</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Obtener las claves de API de Supabase</div>
+            <div class="step-desc">Dashboard → <strong>Settings → API</strong></div>
+            <div class="info-box secret">
+              <strong>🔑 Claves que necesitas</strong>
+              <table style="width:100%;margin-top:.4rem;font-size:11px;border-collapse:collapse">
+                <tr><td style="padding:.2rem .4rem;color:#fbbf24;font-family:monospace">SUPABASE_URL</td><td style="padding:.2rem .4rem;color:#d8b4fe">Project URL (ej. https://abc123.supabase.co)</td></tr>
+                <tr><td style="padding:.2rem .4rem;color:#fbbf24;font-family:monospace">ANON KEY</td><td style="padding:.2rem .4rem;color:#d8b4fe">Clave pública — para el frontend Next.js</td></tr>
+                <tr><td style="padding:.2rem .4rem;color:#fbbf24;font-family:monospace">SERVICE ROLE KEY</td><td style="padding:.2rem .4rem;color:#d8b4fe">Clave privada — solo para Edge Functions</td></tr>
+              </table>
+            </div>
+            <div class="info-box warn"><strong>⚠️ NUNCA</strong> expongas <code>SERVICE_ROLE_KEY</code> en el frontend ni la subas a git.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Vincular proyecto y desplegar Edge Functions</div>
+            <div class="code-block">
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+              <pre><span class="comment"># Desde la carpeta raíz taxidemand-ai/</span>
+<span class="cmd">supabase</span> login
+<span class="cmd">supabase</span> link --project-ref <span class="key">TU_PROJECT_REF</span>
+
+<span class="comment"># Desplegar las 3 Edge Functions</span>
+<span class="cmd">supabase</span> functions deploy fetch-events  --no-verify-jwt
+<span class="cmd">supabase</span> functions deploy fetch-weather --no-verify-jwt
+<span class="cmd">supabase</span> functions deploy update-scores --no-verify-jwt
+
+<span class="comment"># Configurar secretos en las Edge Functions</span>
+<span class="cmd">supabase</span> secrets set TICKETMASTER_API_KEY=<span class="key">TU_KEY</span>
+<span class="cmd">supabase</span> secrets set EVENTBRITE_API_KEY=<span class="key">TU_KEY</span>
+<span class="cmd">supabase</span> secrets set API_FOOTBALL_KEY=<span class="key">TU_KEY</span></pre>
+            </div>
+            <div class="info-box tip"><strong>💡 --no-verify-jwt</strong> permite llamar a las funciones desde GitHub Actions o pg_cron sin token de usuario.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Activar pg_cron (Cron Jobs automáticos)</div>
+            <div class="step-desc">Dashboard → <strong>Database → Extensions → pg_cron → Enable</strong></div>
+            <div class="step-desc" style="margin-top:.5rem">Luego en SQL Editor, sustituye los valores y ejecuta:</div>
+            <div class="code-block">
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+              <pre><span class="comment">-- Reemplaza PROJECT_REF y ANON_KEY con tus valores reales</span>
+
+<span class="comment">-- Fetch de eventos cada 3 horas</span>
+SELECT cron.schedule(
+  <span class="str">'fetch-events'</span>,
+  <span class="str">'0 */3 * * *'</span>,
+  $$SELECT net.http_post(
+    url  := <span class="str">'https://PROJECT_REF.supabase.co/functions/v1/fetch-events'</span>,
+    headers := <span class="str">'{"Authorization":"Bearer ANON_KEY","Content-Type":"application/json"}'</span>::jsonb,
+    body := <span class="str">'{"city":"Madrid"}'</span>::jsonb
+  )$$
+);
+
+<span class="comment">-- Fetch de clima cada 30 min</span>
+SELECT cron.schedule(
+  <span class="str">'fetch-weather'</span>,
+  <span class="str">'*/30 * * * *'</span>,
+  $$SELECT net.http_post(
+    url  := <span class="str">'https://PROJECT_REF.supabase.co/functions/v1/fetch-weather'</span>,
+    headers := <span class="str">'{"Authorization":"Bearer ANON_KEY"}'</span>::jsonb
+  )$$
+);
+
+<span class="comment">-- Update scores cada 30 min (5 min después del clima)</span>
+SELECT cron.schedule(
+  <span class="str">'update-scores'</span>,
+  <span class="str">'5-59/30 * * * *'</span>,
+  $$SELECT net.http_post(
+    url  := <span class="str">'https://PROJECT_REF.supabase.co/functions/v1/update-scores'</span>,
+    headers := <span class="str">'{"Authorization":"Bearer ANON_KEY"}'</span>::jsonb
+  )$$
+);
+
+<span class="comment">-- Marcar eventos terminados cada hora</span>
+SELECT cron.schedule(
+  <span class="str">'mark-finished'</span>,
+  <span class="str">'0 * * * *'</span>,
+  $$SELECT mark_finished_events()$$
+);</pre>
+            </div>
+            <div class="info-box warn">
+              <strong>⚠️ pg_cron solo disponible en Plan Pro</strong>
+              En el Plan Free, usa <strong>GitHub Actions</strong> como alternativa gratuita (ya está en <code>.github/workflows/cron-jobs.yml</code>).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Verificar que las Edge Functions funcionan</div>
+            <div class="step-desc">Prueba manual desde terminal:</div>
+            <div class="code-block">
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+              <pre><span class="comment"># Sustituye TU_PROJECT_REF y TU_ANON_KEY</span>
+curl -X POST \
+  https://<span class="key">TU_PROJECT_REF</span>.supabase.co/functions/v1/fetch-weather \
+  -H <span class="str">"Authorization: Bearer TU_ANON_KEY"</span> \
+  -H <span class="str">"Content-Type: application/json"</span> \
+  | python -m json.tool</pre>
+            </div>
+            <div class="info-box ok"><strong>✓ Respuesta esperada</strong> JSON con <code>"updated": [{"city":"Madrid","temp_c":18,"status":"ok"}]</code></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FASE 3: APIs de Eventos -->
+  <div class="phase" id="phase3">
+    <div class="phase-header">
+      <div class="phase-num num-3">3</div>
+      <div>
+        <div class="phase-title">Registrarse en las APIs de Eventos</div>
+        <div class="phase-sub">~15 minutos · Plan gratuito en todas</div>
+      </div>
+    </div>
+    <div class="steps">
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Ticketmaster Discovery API — clave gratuita</div>
+            <div class="step-desc">Registro en <strong>developer.ticketmaster.com</strong> → Create App.</div>
+            <div class="info-box tip">
+              <strong>📊 Límites gratuitos</strong>
+              5.000 llamadas/día · 200 llamadas/minuto.
+              Con fetch cada 3h = 8 llamadas/día → ✅ muy por debajo del límite.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Eventbrite API — token privado</div>
+            <div class="step-desc">Inicia sesión en <strong>eventbrite.com</strong> → Account Settings → Developer Links → API Keys.</div>
+            <div class="info-box tip"><strong>📊 Límites gratuitos</strong> 2.000 llamadas/hora para cuentas básicas.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">API-Football — plan gratuito (100 req/día)</div>
+            <div class="step-desc">Registro en <strong>rapidapi.com/api-sports/api/api-football</strong> → Subscribe to Free plan.</div>
+            <div class="info-box warn">
+              <strong>⚠️ Límite free: 100 req/día</strong>
+              Con 2 ligas × fetch cada 3h = 16 req/día → ✅ dentro del límite.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Open-Meteo — sin registro</div>
+            <div class="step-desc">No requiere API key. Usable directamente.</div>
+            <div class="info-box ok"><strong>✓ 100% gratuito sin límite</strong> para uso no comercial. Sin credenciales necesarias.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FASE 4: Vercel -->
+  <div class="phase" id="phase4">
+    <div class="phase-header">
+      <div class="phase-num num-4">4</div>
+      <div>
+        <div class="phase-title">Desplegar en Vercel</div>
+        <div class="phase-sub">~10 minutos · Frontend + API Routes</div>
+      </div>
+    </div>
+    <div class="steps">
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Instalar dependencias localmente y verificar build</div>
+            <div class="code-block">
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+              <pre><span class="comment"># Desde taxidemand-ai/</span>
+<span class="cmd">npm</span> install
+
+<span class="comment"># Crea .env.local con tus valores (copia de .env.local.example)</span>
+<span class="cmd">cp</span> .env.local.example .env.local
+<span class="comment"># Edita .env.local con tu editor</span>
+
+<span class="comment"># Verificar que TypeScript compila sin errores</span>
+<span class="cmd">npm</span> run type-check
+
+<span class="comment"># Verificar build de producción</span>
+<span class="cmd">npm</span> run build</pre>
+            </div>
+            <div class="info-box warn"><strong>⚠️ Error esperado sin Supabase configurado</strong> El build puede fallar si las variables de entorno no están. Asegúrate de que <code>.env.local</code> tiene los valores reales antes de hacer build.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Importar proyecto en Vercel Dashboard</div>
+            <div class="step-desc">Opción A — vía web (recomendada):</div>
+            <ol style="color:var(--sub);font-size:12px;padding-left:1.2rem;margin-top:.4rem;line-height:1.8">
+              <li>Ve a <strong>vercel.com/new</strong></li>
+              <li>Conecta tu cuenta de GitHub</li>
+              <li>Selecciona el repositorio <code>taxidemand-ai</code></li>
+              <li>Framework: <strong>Next.js</strong> (detectado automáticamente)</li>
+              <li>Build command: <code>npm run build</code></li>
+              <li>Output directory: <code>.next</code></li>
+              <li><strong>NO</strong> hagas deploy todavía — primero configura env vars</li>
+            </ol>
+            <div style="margin-top:.75rem;color:var(--sub);font-size:12px">Opción B — vía CLI:</div>
+            <div class="code-block">
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+              <pre><span class="cmd">vercel</span> login
+<span class="cmd">vercel</span> link   <span class="comment"># vincula con el proyecto en Vercel</span>
+<span class="cmd">vercel</span> env pull .env.local  <span class="comment"># opcional: descarga vars del dashboard</span></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Configurar variables de entorno en Vercel</div>
+            <div class="step-desc">Dashboard → Proyecto → <strong>Settings → Environment Variables</strong></div>
+            <table class="env-table">
+              <tr><th>Variable</th><th>Valor</th><th></th></tr>
+              <tr>
+                <td class="var-name">NEXT_PUBLIC_SUPABASE_URL</td>
+                <td>https://&lt;ref&gt;.supabase.co</td>
+                <td><span class="required">REQ</span></td>
+              </tr>
+              <tr>
+                <td class="var-name">NEXT_PUBLIC_SUPABASE_ANON_KEY</td>
+                <td>eyJ... (clave anon de Supabase)</td>
+                <td><span class="required">REQ</span></td>
+              </tr>
+              <tr>
+                <td class="var-name">NEXT_PUBLIC_DEFAULT_CITY</td>
+                <td>Madrid</td>
+                <td><span class="optional">OPT</span></td>
+              </tr>
+              <tr>
+                <td class="var-name">NEXT_PUBLIC_DEFAULT_LAT</td>
+                <td>40.4168</td>
+                <td><span class="optional">OPT</span></td>
+              </tr>
+              <tr>
+                <td class="var-name">NEXT_PUBLIC_DEFAULT_LNG</td>
+                <td>-3.7038</td>
+                <td><span class="optional">OPT</span></td>
+              </tr>
+            </table>
+            <div class="info-box ok"><strong>✓ NEXT_PUBLIC_</strong> son las únicas que el navegador necesita. Las de las Edge Functions de Supabase NO van en Vercel.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Hacer el primer deploy</div>
+            <div class="code-block">
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+              <pre><span class="comment"># Opción A: push a main activa el deploy automáticamente</span>
+<span class="cmd">git</span> push origin main
+
+<span class="comment"># Opción B: deploy manual desde CLI</span>
+<span class="cmd">vercel</span> --prod</pre>
+            </div>
+            <div class="info-box ok"><strong>✓ URL de producción</strong> Vercel asigna automáticamente una URL del tipo <code>taxidemand-ai.vercel.app</code></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Instalar como PWA en el móvil</div>
+            <div class="step-desc">Una vez desplegado, en el móvil del taxista:</div>
+            <ol style="color:var(--sub);font-size:12px;padding-left:1.2rem;margin-top:.4rem;line-height:1.8">
+              <li>Abrir Chrome y navegar a <code>taxidemand-ai.vercel.app</code></li>
+              <li>Tocar los <strong>⋮</strong> (tres puntos) → <strong>"Añadir a pantalla de inicio"</strong></li>
+              <li>La app se instala como nativa: pantalla completa, sin barra del navegador</li>
+              <li>En iOS Safari: botón compartir → <strong>"Añadir a pantalla de inicio"</strong></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FASE 5: GitHub Actions (alternativa pg_cron) -->
+  <div class="phase" id="phase5">
+    <div class="phase-header">
+      <div class="phase-num num-5">5</div>
+      <div>
+        <div class="phase-title">Configurar GitHub Actions (Cron Jobs gratuitos)</div>
+        <div class="phase-sub">~5 minutos · Alternativa gratuita a pg_cron de Supabase Pro</div>
+      </div>
+    </div>
+    <div class="steps">
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Añadir Secrets en GitHub</div>
+            <div class="step-desc">Repositorio → <strong>Settings → Secrets and variables → Actions → New repository secret</strong></div>
+            <table class="env-table">
+              <tr><th>Secret</th><th>Valor</th></tr>
+              <tr>
+                <td class="var-name">SUPABASE_PROJECT_URL</td>
+                <td>https://&lt;ref&gt;.supabase.co</td>
+              </tr>
+              <tr>
+                <td class="var-name">SUPABASE_ANON_KEY</td>
+                <td>eyJ... (clave anon)</td>
+              </tr>
+            </table>
+            <div class="info-box ok"><strong>✓ El archivo <code>.github/workflows/cron-jobs.yml</code></strong> ya está creado. Basta con añadir los secrets.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-row">
+          <div class="checkbox"><span class="check-icon">✓</span></div>
+          <div class="step-content">
+            <div class="step-title">Verificar ejecución del workflow</div>
+            <div class="step-desc">Repositorio → <strong>Actions → TaxiDemand Cron Jobs → Run workflow</strong></div>
+            <div class="info-box tip">
+              <strong>💡 Ejecución manual de prueba</strong>
+              Selecciona "fetch-weather" y haz click en "Run workflow". En 30 segundos verás el resultado en los logs.
+            </div>
+            <div class="info-box warn">
+              <strong>⚠️ Límite GitHub Actions Free</strong>
+              2.000 minutos/mes. Cada job tarda ~5s → 8 ejecuciones/hora × 24h × 30 días = 2.880 ejecuciones × 5s = <strong>240 minutos/mes</strong>. ✅ Muy por debajo del límite.
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- COSTES -->
+  <div class="phase">
+    <div class="phase-header">
+      <div style="font-size:1.3rem">💰</div>
+      <div>
+        <div class="phase-title">Resumen de costes mensuales</div>
+      </div>
+    </div>
+    <table class="cost-table">
+      <tr><th>Servicio</th><th>Plan</th><th>Coste</th><th>Límite relevante</th></tr>
+      <tr>
+        <td>Vercel</td>
+        <td>Hobby (Free)</td>
+        <td class="free">0 €</td>
+        <td class="limit">100 GB ancho de banda, deploys ilimitados</td>
+      </tr>
+      <tr>
+        <td>Supabase</td>
+        <td>Free</td>
+        <td class="free">0 €</td>
+        <td class="limit">500 MB BD, 500 MB archivo, 2 GB transfer</td>
+      </tr>
+      <tr>
+        <td>GitHub Actions</td>
+        <td>Free</td>
+        <td class="free">0 €</td>
+        <td class="limit">2.000 min/mes (usamos ~240 min)</td>
+      </tr>
+      <tr>
+        <td>Ticketmaster API</td>
+        <td>Free</td>
+        <td class="free">0 €</td>
+        <td class="limit">5.000 req/día (usamos ~8)</td>
+      </tr>
+      <tr>
+        <td>Eventbrite API</td>
+        <td>Free</td>
+        <td class="free">0 €</td>
+        <td class="limit">2.000 req/hora</td>
+      </tr>
+      <tr>
+        <td>API-Football</td>
+        <td>Free</td>
+        <td class="free">0 €</td>
+        <td class="limit">100 req/día (usamos ~16)</td>
+      </tr>
+      <tr>
+        <td>Open-Meteo</td>
+        <td>Free</td>
+        <td class="free">0 €</td>
+        <td class="limit">Sin límite para uso no comercial</td>
+      </tr>
+      <tr>
+        <td>OpenStreetMap tiles (CartoDB)</td>
+        <td>Free</td>
+        <td class="free">0 €</td>
+        <td class="limit">Attribution requerida en el mapa</td>
+      </tr>
+      <tr class="total-row">
+        <td colspan="2"><strong>TOTAL MENSUAL</strong></td>
+        <td><strong>0 €</strong></td>
+        <td>Para una ciudad, tráfico moderado</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- SOLUCIÓN DE PROBLEMAS -->
+  <div class="phase">
+    <div class="phase-header">
+      <div style="font-size:1.3rem">🔧</div>
+      <div>
+        <div class="phase-title">Solución de problemas comunes</div>
+      </div>
+    </div>
+    <div class="steps">
+
+      <div class="step" style="cursor:default">
+        <div class="step-content">
+          <div class="step-title">❌ Error: "window is not defined" al hacer build</div>
+          <div class="step-desc">Asegúrate de que DemandMap y HeatmapLayer usan <code>dynamic(..., {"{"} ssr: false {"}"} )</code>. Ya está implementado en <code>app/page.tsx</code>.</div>
+        </div>
+      </div>
+
+      <div class="step" style="cursor:default">
+        <div class="step-content">
+          <div class="step-title">❌ El mapa aparece en blanco o gris</div>
+          <div class="step-desc">El CSS de Leaflet debe cargarse antes que el JS. Está en <code>app/layout.tsx</code> vía CDN. Si falla, añade <code>import 'leaflet/dist/leaflet.css'</code> en <code>DemandMap.tsx</code>.</div>
+        </div>
+      </div>
+
+      <div class="step" style="cursor:default">
+        <div class="step-content">
+          <div class="step-title">❌ Edge Function devuelve 500 con "missing env var"</div>
+          <div class="step-desc">Ejecuta <code>supabase secrets list</code> para ver los secretos configurados. Si falta alguno, usa <code>supabase secrets set NOMBRE=VALOR</code>.</div>
+        </div>
+      </div>
+
+      <div class="step" style="cursor:default">
+        <div class="step-content">
+          <div class="step-title">❌ PostGIS no disponible (error en migración)</div>
+          <div class="step-desc">Dashboard → Database → Extensions → busca "postgis" → activa. Si el proyecto es antiguo puede requerir reinicio.</div>
+        </div>
+      </div>
+
+      <div class="step" style="cursor:default">
+        <div class="step-content">
+          <div class="step-title">❌ La geolocalización no funciona en producción</div>
+          <div class="step-desc">La Geolocation API requiere HTTPS. Vercel ya sirve en HTTPS por defecto. En desarrollo local usa <code>npm run dev</code> (localhost está exento).</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PIE -->
+  <div style="text-align:center;padding:2rem 0;border-top:1px solid var(--border);color:var(--sub);font-size:12px">
+    <div style="font-size:2rem;margin-bottom:.5rem">🚕</div>
+    <strong style="color:var(--accent)">TaxiDemand AI</strong> — Construido con Next.js 15 + Supabase + Leaflet
+    <br>Coste mensual: <strong style="color:var(--green)">0 €</strong> · Despliegue: <strong style="color:var(--green)">~45 minutos</strong>
+  </div>
+
+</div>
+
+<script>
+  function toggleStep(el) {
+    el.classList.toggle('done');
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const all  = document.querySelectorAll('.step[onclick]').length;
+    const done = document.querySelectorAll('.step.done').length;
+    const pct  = all > 0 ? Math.round((done / all) * 100) : 0;
+    document.getElementById('progressFill').style.width  = pct + '%';
+    document.getElementById('progressLabel').textContent = `${done} de ${all} pasos completados (${pct}%)`;
+  }
+
+  function copyCode(btn) {
+    const pre = btn.nextElementSibling.textContent;
+    navigator.clipboard.writeText(pre).then(() => {
+      btn.textContent = '✓ Copiado';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'Copiar';
+        btn.classList.remove('copied');
+      }, 2000);
+    }).catch(() => {
+      btn.textContent = 'Error';
+    });
+  }
+
+  // Init
+  updateProgress();
+</script>
+</body>
+</html>

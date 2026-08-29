@@ -1,0 +1,26 @@
+{
+  "name": "TaxiDemand AI",
+  "short_name": "TaxiDemand",
+  "description": "Predictor de demanda de taxi en tiempo real por eventos y clima",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0f1e",
+  "theme_color": "#facc15",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["navigation", "productivity"],
+  "prefer_related_applications": false
+}

@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Variables de tema oscuro ── */
+:root {
+  --bg-primary:   #0a0f1e;
+  --bg-card:      #111827;
+  --bg-border:    #1f2937;
+  --text-primary: #f9fafb;
+  --text-muted:   #9ca3af;
+  --accent:       #facc15;
+}
+
+/* ── Reset global ── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+  height: 100%;
+}
+
+/* Evita el flash blanco en recarga */
+#__next, main { background-color: var(--bg-primary); min-height: 100dvh; }
+
+/* ── Leaflet overrides — tema oscuro ── */
+.leaflet-container {
+  background: #0d1117 !important;
+  font-family: inherit;
+}
+
+.leaflet-tile-pane { filter: brightness(0.75) saturate(0.8); }
+
+.leaflet-control-zoom a {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--bg-border) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: var(--bg-border) !important;
+}
+
+/* ── Popup de eventos en el mapa ── */
+.leaflet-popup-content-wrapper {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--bg-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6) !important;
+}
+
+.leaflet-popup-tip {
+  background: var(--bg-card) !important;
+}
+
+/* ── Scrollbar minimal ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #374151; border-radius: 2px; }
+
+/* ── Animaciones ── */
+@keyframes slideUp {
+  from { transform: translateY(12px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+@keyframes pulseRing {
+  0%   { transform: scale(1);   opacity: 0.8; }
+  100% { transform: scale(2.5); opacity: 0;   }
+}
+
+.animate-slide-up { animation: slideUp 0.25s ease-out; }
+
+/* ── Clases utilitarias de demanda ── */
+.badge-high   { @apply bg-red-500/20   text-red-400   border border-red-500/30; }
+.badge-medium { @apply bg-amber-500/20 text-amber-400 border border-amber-500/30; }
+.badge-low    { @apply bg-green-500/20 text-green-400 border border-green-500/30; }
